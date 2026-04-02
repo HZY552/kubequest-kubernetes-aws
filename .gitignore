@@ -1,0 +1,22 @@
+# Fichiers personnels
+PROJECT_DOC_CN.md
+
+# Claude AI (outil de developpement local)
+.claude/
+
+# Logs SSH et tokens sensibles
+scripts/logs/
+
+# Cles SSH et secrets
+*.pem
+*.key
+*.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editeurs
+.vscode/
+.idea/
+*.swp
