@@ -38,6 +38,10 @@ Ce document retrace toutes les étapes réalisées pour déployer le cluster Kub
 │   ├── infrastructure.md     # Informations des nœuds AWS
 │   └── journal-technique.md  # Ce fichier
 └── scripts/
+    ├── dashboard/            # Accès au Kubernetes Dashboard
+    │   ├── kubeconfig-dashboard.template.yaml
+    │   ├── generate-kubeconfig.sh
+    │   └── get-dashboard-token.sh
     ├── windows/              # Scripts PowerShell (Win11)
     │   ├── fix-ssh-config.ps1
     │   ├── install-k8s.ps1
@@ -216,17 +220,179 @@ Calico est le CNI (Container Network Interface) qui permet la communication entr
 
 ---
 
+## Étape 6 — Attribution des rôles aux nœuds (labels)
+
+Les nœuds workers rejoignent le cluster sans rôle défini (`<none>`). On utilise les labels Kubernetes pour indiquer leur rôle.
+
+```bash
+kubectl label node ip-10-2-50-190.eu-central-1.compute.internal node-role.kubernetes.io/worker=worker
+kubectl label node ip-10-2-50-90.eu-central-1.compute.internal  node-role.kubernetes.io/ingress=ingress
+kubectl label node ip-10-2-50-113.eu-central-1.compute.internal node-role.kubernetes.io/monitoring=monitoring
+```
+
+Ces labels servent aussi à cibler les nœuds lors des déploiements avec `nodeSelector`.
+
+---
+
+## Étape 7 — Installation de kubernetes-dashboard
+
+```bash
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml
+```
+
+### Création du compte admin
+
+```bash
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: admin-user
+  namespace: kubernetes-dashboard
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: admin-user
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+- kind: ServiceAccount
+  name: admin-user
+  namespace: kubernetes-dashboard
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: admin-user-token
+  namespace: kubernetes-dashboard
+  annotations:
+    kubernetes.io/service-account.name: admin-user
+type: kubernetes.io/service-account-token
+EOF
+```
+
+### Patch pour désactiver l'expiration du token
+
+```bash
+kubectl patch deployment kubernetes-dashboard -n kubernetes-dashboard \
+  --type='json' \
+  -p='[{"op":"replace","path":"/spec/template/spec/containers/0/args","value":["--auto-generate-certificates","--namespace=kubernetes-dashboard","--token-ttl=0"]}]'
+```
+
+### Accès depuis Windows (SSH tunnel)
+
+```powershell
+# Ouvrir un tunnel SSH et lancer kubectl proxy sur node-1
+ssh -i ~/.ssh/kubequest.pem -L 8001:localhost:8001 ec2-user@0.0.0.0 "kubectl proxy --port=8001 --address=127.0.0.1"
+```
+
+Puis ouvrir dans le navigateur :
+```
+http://localhost:8001/api/v1/namespaces/kubernetes-dashboard/services/https:kubernetes-dashboard:/proxy/
+```
+
+Récupérer le token d'accès :
+```bash
+# Sur node-1
+kubectl -n kubernetes-dashboard get secret admin-user-token \
+  -o jsonpath='{.data.token}' | base64 -d
+# Ou utiliser le script : scripts/dashboard/get-dashboard-token.sh
+```
+
+Pour générer le kubeconfig complet depuis Windows :
+```powershell
+bash scripts/dashboard/generate-kubeconfig.sh ~/.ssh/kubequest.pem
+```
+Cela génère `scripts/dashboard/kubeconfig-dashboard.yaml` (ignoré par git) à uploader dans le dashboard.
+
+---
+
+## Étape 9 — Installation de nginx-ingress (node-3)
+
+nginx-ingress est le contrôleur qui reçoit le trafic externe et le redirige vers les services internes du cluster.
+
+```bash
+helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
+helm repo update
+
+helm install ingress-nginx ingress-nginx/ingress-nginx \
+  --namespace ingress-nginx \
+  --create-namespace \
+  --set controller.nodeSelector."node-role\.kubernetes\.io/ingress"=ingress
+```
+
+Vérification :
+```bash
+kubectl get pods -n ingress-nginx -o wide
+# ingress-nginx-controller   1/1   Running   ip-10-2-50-90 (node-3)
+```
+
+---
+
+## Étape 10 — Installation de kube-prometheus stack (node-4)
+
+kube-prometheus-stack installe Prometheus (collecte des métriques), Grafana (visualisation) et Alertmanager (alertes).
+
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+
+helm install kube-prometheus prometheus-community/kube-prometheus-stack \
+  --namespace monitoring \
+  --create-namespace \
+  --set prometheus.prometheusSpec.nodeSelector."node-role\.kubernetes\.io/monitoring"=monitoring \
+  --set grafana.nodeSelector."node-role\.kubernetes\.io/monitoring"=monitoring \
+  --set alertmanager.alertmanagerSpec.nodeSelector."node-role\.kubernetes\.io/monitoring"=monitoring
+```
+
+Récupérer le mot de passe Grafana :
+```bash
+kubectl --namespace monitoring get secrets kube-prometheus-grafana \
+  -o jsonpath="{.data.admin-password}" | base64 -d ; echo
+```
+
+---
+
+## Étape 11 — Installation de Loki (node-4)
+
+Loki collecte et indexe les logs de tous les pods du cluster. Promtail (agent) tourne sur chaque nœud pour envoyer les logs à Loki.
+
+```bash
+helm repo add grafana https://grafana.github.io/helm-charts
+helm repo update
+
+helm install loki grafana/loki-stack \
+  --namespace monitoring \
+  --set nodeSelector."node-role\.kubernetes\.io/monitoring"=monitoring \
+  --set promtail.enabled=true
+```
+
+> Note : `loki-stack` est déprécié mais fonctionnel. Pour une installation en production, utiliser `loki` avec un `values.yaml` personnalisé.
+
+---
+
 ## Résultat — État du cluster
 
 ```
 NAME                                           STATUS   ROLES           VERSION    INTERNAL-IP
 node-1                                         Ready    control-plane   v1.31.14   10.2.50.23
-ip-10-2-50-190.eu-central-1.compute.internal   Ready    <none>          v1.31.14   10.2.50.190
-ip-10-2-50-90.eu-central-1.compute.internal    Ready    <none>          v1.31.14   10.2.50.90
-ip-10-2-50-113.eu-central-1.compute.internal   Ready    <none>          v1.31.14   10.2.50.113
+ip-10-2-50-190.eu-central-1.compute.internal   Ready    worker          v1.31.14   10.2.50.190
+ip-10-2-50-90.eu-central-1.compute.internal    Ready    ingress         v1.31.14   10.2.50.90
+ip-10-2-50-113.eu-central-1.compute.internal   Ready    monitoring      v1.31.14   10.2.50.113
 ```
 
-Pods système tous en état `Running` : CoreDNS, etcd, kube-apiserver, kube-controller-manager, kube-scheduler, kube-proxy, Calico.
+### Pods en cours d'exécution
+
+| Namespace | Composant | Nœud |
+|-----------|-----------|------|
+| `kube-system` | CoreDNS, etcd, kube-apiserver, kube-scheduler, Calico | node-1 |
+| `kubernetes-dashboard` | kubernetes-dashboard, dashboard-metrics-scraper | node-2 / node-3 |
+| `ingress-nginx` | ingress-nginx-controller | node-3 |
+| `monitoring` | Prometheus, Grafana, Alertmanager | node-4 |
+| `monitoring` | Loki, Promtail (sur chaque nœud) | node-4 / tous |
 
 ---
 
@@ -238,19 +404,22 @@ Pods système tous en état `Running` : CoreDNS, etcd, kube-apiserver, kube-cont
 - [x] Cluster Kubernetes initialisé (node-1 control plane)
 - [x] node-2, node-3, node-4 joints au cluster
 - [x] Plugin réseau Calico — tous les nœuds `Ready`
+- [x] Labels des nœuds (worker / ingress / monitoring)
+- [x] nginx-ingress controller (node-3)
+- [x] kube-prometheus stack — Prometheus + Grafana (node-4)
+- [x] Loki + Promtail (node-4)
 
 ### Composants à installer
-- [ ] Labels des nœuds selon leur rôle (worker / ingress / monitoring)
-- [ ] nginx-ingress controller (node-3)
-- [ ] kube-prometheus stack — Prometheus + Grafana (node-4)
-- [ ] Loki — collecte des logs (node-4)
-- [ ] kubernetes-dashboard
+- [x] kubernetes-dashboard
+- [x] Helm (node-1)
 
 ### Application
+- [ ] Build image Docker Laravel + push registry
 - [ ] Helm Chart pour l'application Laravel
 - [ ] Chart MySQL officiel avec Persistent Volume
 - [ ] Secrets Kubernetes pour les credentials (DB_PASSWORD, APP_KEY...)
 - [ ] Resource limits/requests sur tous les pods
+- [ ] Multi-réplicas + règles d'affinité
 - [ ] GitOps avec Kustomize
 
 ### Sécurité & Bonus
@@ -258,3 +427,4 @@ Pods système tous en état `Running` : CoreDNS, etcd, kube-apiserver, kube-cont
 - [ ] Authentification (dex + oauth-proxy)
 - [ ] HTTPS avec cert-manager + Let's Encrypt
 - [ ] Network Policies
+- [ ] ArgoCD (bonus GitOps)
