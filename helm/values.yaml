@@ -1,0 +1,34 @@
+replicaCount: 2
+
+image:
+  repository: kubequest-app
+  tag: latest
+  pullPolicy: Never  # image built locally on node-1
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: app.kubequest.local
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+app:
+  env: production
+  debug: "false"
+  key: ""  # DB_KEY — à fournir via secret
+
+db:
+  host: laravel-mysql
+  port: 3306
+  database: app_database
+  username: app_user
