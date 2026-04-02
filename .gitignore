@@ -11,6 +11,7 @@ scripts/logs/
 *.pem
 *.key
 *.env
+kubeconfig-*.yaml
 
 # OS
 .DS_Store
