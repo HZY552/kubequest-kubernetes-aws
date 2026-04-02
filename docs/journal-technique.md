@@ -38,6 +38,10 @@ Ce document retrace toutes les étapes réalisées pour déployer le cluster Kub
 │   ├── infrastructure.md     # Informations des nœuds AWS
 │   └── journal-technique.md  # Ce fichier
 └── scripts/
+    ├── dashboard/            # Accès au Kubernetes Dashboard
+    │   ├── kubeconfig-dashboard.template.yaml
+    │   ├── generate-kubeconfig.sh
+    │   └── get-dashboard-token.sh
     ├── windows/              # Scripts PowerShell (Win11)
     │   ├── fix-ssh-config.ps1
     │   ├── install-k8s.ps1
@@ -295,14 +299,18 @@ Récupérer le token d'accès :
 # Sur node-1
 kubectl -n kubernetes-dashboard get secret admin-user-token \
   -o jsonpath='{.data.token}' | base64 -d
-# Ou utiliser le script : scripts/get-dashboard-token.sh
+# Ou utiliser le script : scripts/dashboard/get-dashboard-token.sh
 ```
 
-> **Sécurité** : Ne jamais committer le token ni le kubeconfig avec token dans git.
+Pour générer le kubeconfig complet depuis Windows :
+```powershell
+bash scripts/dashboard/generate-kubeconfig.sh ~/.ssh/kubequest.pem
+```
+Cela génère `scripts/dashboard/kubeconfig-dashboard.yaml` (ignoré par git) à uploader dans le dashboard.
 
 ---
 
-## Étape 8 — Installation de nginx-ingress (node-3)
+## Étape 9 — Installation de nginx-ingress (node-3)
 
 nginx-ingress est le contrôleur qui reçoit le trafic externe et le redirige vers les services internes du cluster.
 
@@ -324,7 +332,7 @@ kubectl get pods -n ingress-nginx -o wide
 
 ---
 
-## Étape 8 — Installation de kube-prometheus stack (node-4)
+## Étape 10 — Installation de kube-prometheus stack (node-4)
 
 kube-prometheus-stack installe Prometheus (collecte des métriques), Grafana (visualisation) et Alertmanager (alertes).
 
@@ -348,7 +356,7 @@ kubectl --namespace monitoring get secrets kube-prometheus-grafana \
 
 ---
 
-## Étape 9 — Installation de Loki (node-4)
+## Étape 11 — Installation de Loki (node-4)
 
 Loki collecte et indexe les logs de tous les pods du cluster. Promtail (agent) tourne sur chaque nœud pour envoyer les logs à Loki.
 
@@ -381,6 +389,7 @@ ip-10-2-50-113.eu-central-1.compute.internal   Ready    monitoring      v1.31.14
 | Namespace | Composant | Nœud |
 |-----------|-----------|------|
 | `kube-system` | CoreDNS, etcd, kube-apiserver, kube-scheduler, Calico | node-1 |
+| `kubernetes-dashboard` | kubernetes-dashboard, dashboard-metrics-scraper | node-2 / node-3 |
 | `ingress-nginx` | ingress-nginx-controller | node-3 |
 | `monitoring` | Prometheus, Grafana, Alertmanager | node-4 |
 | `monitoring` | Loki, Promtail (sur chaque nœud) | node-4 / tous |
