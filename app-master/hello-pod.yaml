@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello-world
+spec:
+  containers:
+  - name: hello-world
+    image: hashicorp/http-echo:0.2.3
+    args:
+      - "-text=Hello Kubernetes"
+    ports:
+      - containerPort: 5678
