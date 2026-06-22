@@ -1,0 +1,20 @@
+# =====================================================
+# AJOUTER CES LIGNES À VOTRE FICHIER /etc/hosts
+# =====================================================
+
+# Sur macOS/Linux: sudo nano /etc/hosts
+# Sur Windows: C:\Windows\System32\drivers\etc\hosts
+
+0.0.0.0 app.kubequest.local
+0.0.0.0 grafana.kubequest.local
+0.0.0.0 prometheus.kubequest.local
+0.0.0.0 dashboard.kubequest.local
+
+# =====================================================
+# OU UTILISER LA COMMANDE SUIVANTE (macOS/Linux):
+# =====================================================
+
+echo "0.0.0.0 app.kubequest.local" | sudo tee -a /etc/hosts
+echo "0.0.0.0 grafana.kubequest.local" | sudo tee -a /etc/hosts
+echo "0.0.0.0 prometheus.kubequest.local" | sudo tee -a /etc/hosts
+echo "0.0.0.0 dashboard.kubequest.local" | sudo tee -a /etc/hosts

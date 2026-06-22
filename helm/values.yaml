@@ -1,10 +1,9 @@
 replicaCount: 2
 
 image:
-  repository: kubequest-app
+  repository: nginx
   tag: latest
-  pullPolicy: Never  # image built locally on node-1
-
+  pullPolicy: IfNotPresent
 service:
   type: ClusterIP
   port: 80
@@ -23,12 +22,8 @@ resources:
     memory: 512Mi
 
 app:
-  env: production
-  debug: "false"
-  key: ""  # DB_KEY — à fournir via secret
+  key: "my-secret-key"
 
 db:
-  host: laravel-mysql
-  port: 3306
-  database: app_database
-  username: app_user
+  password: "REDACTED"
+  rootPassword: "REDACTED"
