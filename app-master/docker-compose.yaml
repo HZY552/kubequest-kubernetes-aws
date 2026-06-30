@@ -24,13 +24,15 @@ services:
     environment:
       APP_DEBUG: "true"
       APP_ENV: "dev"
-      APP_KEY: "base64:DJYTvaRkEZ/YcQsX3TMpB0iCjgme2rhlIOus9A1hnj4="
+      # Secrets injectés depuis l'environnement (fichier .env non versionné).
+      # Copier app-master/.env.docker.example en .env et renseigner des valeurs fortes.
+      APP_KEY: "${APP_KEY:?APP_KEY non defini - copier app-master/.env.docker.example en .env}"
       DB_CONNECTION: mysql
       DB_HOST: db
       DB_PORT: 3306
       DB_DATABASE: app_database
       DB_USERNAME: app_user
-      DB_PASSWORD: REDACTED
+      DB_PASSWORD: "REDACTED non defini - voir app-master/.env.docker.example}"
     depends_on:
       - db
     labels:
@@ -43,8 +45,8 @@ services:
     environment:
       MYSQL_DATABASE: app_database
       MYSQL_USER: app_user
-      MYSQL_PASSWORD: REDACTED
-      MYSQL_ROOT_PASSWORD: REDACTED
+      MYSQL_PASSWORD: "REDACTED non defini - voir app-master/.env.docker.example}"
+      MYSQL_ROOT_PASSWORD: "REDACTED non defini - voir app-master/.env.docker.example}"
       MYSQL_TCP_PORT: 3306
     volumes:
       - db_data:/var/lib/mysql
