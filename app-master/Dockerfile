@@ -1,6 +1,14 @@
 # Utilisez une image Docker officielle pour PHP 7.4 avec Apache
 FROM php:8.2.8-apache
 
+# Durcissement sécurité : désactive register_argc_argv pour neutraliser
+# CVE-2024-52301 (manipulation de l'environnement Laravel via la query string).
+# Le correctif applicatif (laravel/framework >= 8.83.28) n'est pas retenu seul
+# car la branche 8.x est en fin de vie et reste affectée par d'autres avis de
+# sécurité ; la mitigation au niveau PHP ferme la condition d'exploitation.
+# Réf : https://nvd.nist.gov/vuln/detail/CVE-2024-52301
+RUN printf "register_argc_argv = Off\n" > "$PHP_INI_DIR/conf.d/zz-hardening.ini"
+
 # Installez les extensions PHP nécessaires
 RUN docker-php-ext-install pdo_mysql
 
