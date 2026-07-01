@@ -7,15 +7,12 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
     app: {{ .Chart.Name }}
     project: kubequest
-
 spec:
   replicas: {{ .Values.replicaCount }}
-
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Chart.Name }}
       app.kubernetes.io/instance: {{ .Release.Name }}
-
   template:
     metadata:
       labels:
@@ -23,41 +20,58 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app: {{ .Chart.Name }}
         project: kubequest
-
     spec:
+      {{- with .Values.nodeSelectorHostname }}
+      nodeSelector:
+        kubernetes.io/hostname: {{ . }}
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-
           ports:
             - containerPort: 80
-
           env:
+            - name: APP_ENV
+              value: {{ .Values.app.env | quote }}
+            - name: APP_DEBUG
+              value: {{ .Values.app.debug | quote }}
             - name: APP_KEY
               valueFrom:
                 secretKeyRef:
                   name: {{ .Release.Name }}-secret
                   key: APP_KEY
-
+            - name: DB_CONNECTION
+              value: {{ .Values.db.connection | quote }}
+            - name: DB_HOST
+              value: {{ .Values.db.host | quote }}
+            - name: DB_PORT
+              value: {{ .Values.db.port | quote }}
+            - name: DB_DATABASE
+              value: {{ .Values.db.database | quote }}
+            - name: DB_USERNAME
+              value: {{ .Values.db.username | quote }}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secret
+                  key: DB_PASSWORD
           resources:
             requests:
-              cpu: "100m"
-              memory: "128Mi"
+              cpu: {{ .Values.resources.requests.cpu }}
+              memory: {{ .Values.resources.requests.memory }}
             limits:
-              cpu: "200m"
-              memory: "256Mi"
-
+              cpu: {{ .Values.resources.limits.cpu }}
+              memory: {{ .Values.resources.limits.memory }}
           readinessProbe:
             httpGet:
               path: /
               port: 80
-            initialDelaySeconds: 5
+            initialDelaySeconds: 10
             periodSeconds: 5
-
           livenessProbe:
             httpGet:
               path: /
               port: 80
-            initialDelaySeconds: 15
+            initialDelaySeconds: 20
             periodSeconds: 10

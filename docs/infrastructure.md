@@ -5,9 +5,12 @@
 | Nœud | Rôle | IP Publique | IP Privée |
 |------|------|-------------|-----------|
 | node-1 (`ec2-group-50-node-1`) | Plan de contrôle Kubernetes | 0.0.0.0 | 10.2.50.23 |
-| node-2 (`ec2-group-50-node-2`) | Nœud Worker | 0.0.0.0 | 10.2.50.190 |
+| node-2 (`ec2-group-50-node-2`) | Nœud Worker | _à rafraîchir_ ⚠️ | 10.2.50.190 |
 | node-3 (`ec2-group-50-node-3`) | Contrôleur Ingress | 0.0.0.0 | 10.2.50.90 |
 | node-4 (`ec2-group-50-node-4`) | Monitoring (Prometheus/Grafana/Loki) | 0.0.0.0 | 10.2.50.113 |
+
+> **Vérifié le 2026-06-11** : node-1 joignable en SSH à `0.0.0.0` ; les 4 nœuds sont `Ready`.
+> ⚠️ L'IP publique de **node-2** a changé (l'ancienne `0.0.0.0` ne répond plus en SSH) — la récupérer dans la console EC2 avant toute connexion directe. Les IP de node-3/node-4 sont peut-être également obsolètes.
 
 ## Accès SSH
 
@@ -44,13 +47,15 @@ ssh -i ~/.ssh/kubequest.pem ec2-user@0.0.0.0   # node-4 (monitoring)
 
 ## État d'avancement
 
+> État vérifié en live sur le cluster le 2026-06-11.
+
 - [x] Nœuds AWS démarrés et accessibles
-- [ ] Installation de kubeadm / kubelet / kubectl sur tous les nœuds
-- [ ] Initialisation du cluster Kubernetes (node-1)
-- [ ] Jonction des nœuds worker (node-2, node-3, node-4)
-- [ ] Installation du plugin réseau (Calico)
-- [ ] Installation de nginx-ingress
-- [ ] Installation de kube-prometheus (monitoring)
-- [ ] Installation de Loki (logs)
-- [ ] Déploiement de l'application Laravel (Helm Chart)
+- [x] Installation de kubeadm / kubelet / kubectl sur tous les nœuds (v1.31.14)
+- [x] Initialisation du cluster Kubernetes (node-1)
+- [x] Jonction des nœuds worker (node-2, node-3, node-4) — tous `Ready`
+- [x] Installation du plugin réseau (Calico) — `CalicoIsUp` sur les nœuds
+- [x] Installation de nginx-ingress
+- [x] Installation de kube-prometheus (monitoring)
+- [x] Installation de Loki (logs)
+- [x] Déploiement de l'application Laravel (Helm Chart) — pods `laravel` + `mysql-0` `Running` sur node-2
 - [ ] Configuration GitOps (Kustomize / ArgoCD)
