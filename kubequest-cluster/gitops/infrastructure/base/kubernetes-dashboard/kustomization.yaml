@@ -3,13 +3,11 @@ kind: Kustomization
 
 namespace: kubernetes-dashboard
 
-helmCharts:
-  - name: kubernetes-dashboard
-    repo: https://kubernetes.github.io/dashboard/
-    version: 7.0.0
-    releaseName: kubernetes-dashboard
-    namespace: kubernetes-dashboard
-    valuesFile: values.yaml
+# NOTE : le chart Helm officiel du dashboard n'est plus servi sur
+# https://kubernetes.github.io/dashboard/ (GitHub Pages -> 404 "Site not found").
+# Le dashboard reel du cluster est deploye via manifests bruts, pas via Helm.
+# On ne reference donc plus le helmChart (qui cassait le rendu ArgoCD) et on
+# ne conserve que les resources brutes (namespace, admin-user RBAC, ingress).
 
 resources:
   - namespace.yaml

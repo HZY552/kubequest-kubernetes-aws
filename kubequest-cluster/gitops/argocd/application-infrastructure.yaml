@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kubequest-infrastructure
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: kubequest
+  source:
+    repoURL: https://github.com/EpitechMscProPromo2026/T-CLO-902-PAR_5.git
+    targetRevision: main
+    path: kubequest-cluster/gitops/infrastructure/base
+    # Les kustomization.yaml utilisent helmCharts -> --enable-helm requis
+    kustomize: {}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  # SYNC MANUEL VOLONTAIRE : le cluster a ete bootstrappe a la main avec des
+  # versions/namespaces differents du repo. Pas d'auto-sync/prune pour ne pas
+  # perturber le monitoring/ingress en place. Synchronisation a declencher a la main.
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
