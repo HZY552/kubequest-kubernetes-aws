@@ -16,5 +16,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 
-$router->get('counter/add', [CounterController::class, 'add']);
+// L'incrémentation mute l'état : réservée à POST (CWE-306/CWE-352).
+// Une méthode non idempotente ne doit pas être déclenchable via GET
+// (préchargement, balises <img>, caches, CSRF par navigation).
+$router->post('counter/add', [CounterController::class, 'add']);
 $router->get('counter/count', [CounterController::class, 'get']);

@@ -17,13 +17,19 @@ return [
 
     'paths' => ['api/*', 'sanctum/csrf-cookie'],
 
-    'allowed_methods' => ['*'],
+    // Seules les méthodes réellement exposées par l'API (cf. routes/api.php).
+    'allowed_methods' => ['GET', 'POST'],
 
-    'allowed_origins' => ['*'],
+    // Liste blanche d'origines via env (CSV). Vide par défaut : l'API est
+    // consommée en same-origin, donc aucune origine tierce n'est autorisée.
+    // Ex. : CORS_ALLOWED_ORIGINS="https://app.kubequest.local"
+    'allowed_origins' => array_filter(
+        explode(',', (string) env('CORS_ALLOWED_ORIGINS', ''))
+    ),
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['*'],
+    'allowed_headers' => ['Content-Type', 'X-Requested-With', 'Accept', 'Origin'],
 
     'exposed_headers' => [],
 
