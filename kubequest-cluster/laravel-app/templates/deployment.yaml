@@ -40,6 +40,28 @@ spec:
           {{- end }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            # Secrets injectés depuis le Secret Kubernetes (et non plus via le ConfigMap)
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "laravel-app.fullname" . }}-secrets
+                  key: app-key
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "laravel-app.fullname" . }}-secrets
+                  key: db-password
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "laravel-app.fullname" . }}-secrets
+                  key: redis-password
+            - name: MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "laravel-app.fullname" . }}-secrets
+                  key: mail-password
           ports:
             - name: http
               containerPort: {{ .Values.service.targetPort | default .Values.service.port }}

@@ -8,7 +8,7 @@ data:
   .env: |
     APP_NAME={{ .Chart.Name }}
     APP_ENV={{ .Values.config.appEnv }}
-    APP_KEY={{ .Values.secrets.appKey }}
+    # APP_KEY : injecté via le Secret Kubernetes (voir deployment.yaml -> env)
     APP_DEBUG={{ .Values.config.appDebug }}
     APP_URL={{ .Values.config.appUrl }}
 
@@ -21,7 +21,7 @@ data:
     DB_PORT=5432
     DB_DATABASE={{ .Values.postgresql.auth.database }}
     DB_USERNAME={{ .Values.postgresql.auth.username }}
-    DB_PASSWORD=REDACTED .Values.secrets.dbPassword }}
+    # DB_PASSWORD : REDACTED via le Secret Kubernetes (voir deployment.yaml -> env)
 
     BROADCAST_DRIVER=log
     CACHE_DRIVER=redis
@@ -31,14 +31,14 @@ data:
     SESSION_LIFETIME=120
 
     REDIS_HOST=redis
-    REDIS_PASSWORD={{ .Values.secrets.redisPassword }}
+    # REDIS_PASSWORD : injecté via le Secret Kubernetes (voir deployment.yaml -> env)
     REDIS_PORT=6379
 
     MAIL_MAILER=smtp
     MAIL_HOST=smtp.mailtrap.io
     MAIL_PORT=2525
     MAIL_USERNAME=null
-    MAIL_PASSWORD={{ .Values.secrets.mailPassword }}
+    # MAIL_PASSWORD : injecté via le Secret Kubernetes (voir deployment.yaml -> env)
     MAIL_ENCRYPTION=null
     MAIL_FROM_ADDRESS="hello@example.com"
     MAIL_FROM_NAME="${APP_NAME}"
