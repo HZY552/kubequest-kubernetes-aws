@@ -49,9 +49,13 @@ podSecurityContext:
   fsGroup: 1000
 
 # Container security context
+# runAsUser 1000 correspond à l'utilisateur non-root de l'image (voir Dockerfile).
 securityContext:
   allowPrivilegeEscalation: false
-  readOnlyRootFilesystem: true
+  # Apache doit écrire son pid/verrous/logs (/var/run/apache2, /var/log/apache2).
+  # Passé à false pour éviter le CrashLoop ; pour repasser à true, monter des
+  # emptyDir sur ces chemins + /tmp.
+  readOnlyRootFilesystem: false
   runAsNonRoot: true
   runAsUser: 1000
   capabilities:
@@ -62,7 +66,9 @@ securityContext:
 service:
   type: ClusterIP
   port: 80
-  targetPort: 9000
+  # L'image Apache écoute sur 8080 (non-root). targetPort alimente aussi le
+  # containerPort du Deployment (cf. templates/deployment.yaml).
+  targetPort: 8080
   annotations: {}
 
 # This block is for setting up the ingress for more information can be found here: https://kubernetes.io/docs/concepts/services-networking/ingress/
@@ -134,7 +140,8 @@ resources:
 # Probes configuration
 livenessProbe:
   httpGet:
-    path: /api/health
+    # L'app n'expose pas /api/health ; on sonde la racine qui existe.
+    path: /
     port: http
   initialDelaySeconds: 30
   periodSeconds: 10
@@ -144,7 +151,8 @@ livenessProbe:
 
 readinessProbe:
   httpGet:
-    path: /api/ready
+    # L'app n'expose pas /api/ready ; on sonde la racine qui existe.
+    path: /
     port: http
   initialDelaySeconds: 10
   periodSeconds: 5
