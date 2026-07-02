@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CounterController;
+use App\Http\Controllers\HealthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -18,3 +19,7 @@ use Illuminate\Support\Facades\Route;
 
 $router->get('counter/add', [CounterController::class, 'add']);
 $router->get('counter/count', [CounterController::class, 'get']);
+
+// Sondes Kubernetes (référencées par les probes des charts Helm).
+$router->get('health', [HealthController::class, 'live']);
+$router->get('ready', [HealthController::class, 'ready']);
