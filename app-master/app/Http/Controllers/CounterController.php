@@ -12,7 +12,9 @@ class CounterController extends Controller
         $counter->count = 1;
         $counter->save();
         $value = Counter::sum('count');
-        return response()->json(["value" => $value], 200);
+        // Mutation d'état : ne jamais mettre en cache la réponse.
+        return response()->json(["value" => $value], 200)
+            ->header('Cache-Control', 'no-store');
     }
 
     public function get()
